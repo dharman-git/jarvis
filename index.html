@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S — Just A Rather Very Intelligent System</title>
+  <meta name="description" content="JARVIS — Real AI Personal Assistant powered by Google Gemini with voice control, live weather, FIFA scores, stocks and news." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <canvas id="particleCanvas"></canvas>
+  <div class="scanline"></div>
+  <div class="vignette"></div>
+
+  <!-- ===== VOICE LISTENING OVERLAY ===== -->
+  <div id="voiceOverlay" class="voice-overlay hidden">
+    <div class="voice-orb">
+      <div class="voice-ring vr1"></div>
+      <div class="voice-ring vr2"></div>
+      <div class="voice-ring vr3"></div>
+      <div class="voice-core">🎤</div>
+    </div>
+    <div class="voice-label">JARVIS IS LISTENING</div>
+    <div class="voice-transcript" id="voiceTranscript">Say your command, Boss...</div>
+    <button class="voice-stop-btn" onclick="stopVoice()">■ STOP</button>
+  </div>
+
+  <!-- ===== SETTINGS MODAL ===== -->
+  <div id="settingsModal" class="modal-overlay hidden" onclick="closeSettingsOutside(event)">
+    <div class="modal-box" id="settingsBox">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span class="modal-icon">⚙</span>
+          <span>JARVIS CONFIGURATION</span>
+        </div>
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- AI Core -->
+        <div class="setting-section">
+          <div class="setting-section-title">🤖 AI CORE — GOOGLE GEMINI</div>
+          <div class="setting-desc">Powers real-time AI responses. Get a free key from Google AI Studio.</div>
+          <div class="setting-row">
+            <div class="api-key-wrapper">
+              <input type="password" id="geminiKeyInput" class="hud-input" placeholder="Paste your Gemini API key (AIza...)" />
+              <button class="eye-btn" id="eyeBtn" onclick="toggleKeyVisibility()">👁</button>
+            </div>
+          </div>
+          <div class="setting-row" style="gap:8px">
+            <button class="hud-btn" onclick="saveApiKey()" style="flex:1">💾 SAVE KEY</button>
+            <button class="hud-btn" onclick="testApiKey()" style="flex:1;background:linear-gradient(135deg,#00ff88,#00aa55)">✓ TEST</button>
+          </div>
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" class="api-link">→ Get your free Gemini API key at aistudio.google.com</a>
+          <div id="apiKeyStatus" class="api-status"></div>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <!-- Voice Settings -->
+        <div class="setting-section">
+          <div class="setting-section-title">🎤 VOICE CONTROL</div>
+          <div class="setting-toggle-row">
+            <div>
+              <div class="toggle-label">Voice Output (JARVIS Speaks)</div>
+              <div class="toggle-sub">JARVIS will speak responses aloud</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="voiceOutputToggle" onchange="toggleVoiceOutput(this.checked)" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="setting-toggle-row">
+            <div>
+              <div class="toggle-label">Voice Input (Mic)</div>
+              <div class="toggle-sub">Click 🎤 to speak your command</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="voiceInputToggle" checked onchange="toggleVoiceInput(this.checked)" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="voice-speed-row">
+            <span class="toggle-label">Speech Speed</span>
+            <input type="range" id="speechRate" min="0.6" max="1.6" step="0.1" value="0.95" class="hud-range" oninput="updateSpeechRate(this.value)" />
+            <span id="speechRateVal" class="range-val">0.95×</span>
+          </div>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <!-- System Status -->
+        <div class="setting-section">
+          <div class="setting-section-title">📊 SYSTEM STATUS</div>
+          <div id="settingsStatus" class="sys-status-grid">
+            <div class="sys-status-item">
+              <span class="ssi-label">GEMINI AI</span>
+              <span class="ssi-val" id="stsAI">NOT CONFIGURED</span>
+            </div>
+            <div class="sys-status-item">
+              <span class="ssi-label">VOICE INPUT</span>
+              <span class="ssi-val" id="stsVoiceIn">CHECKING...</span>
+            </div>
+            <div class="sys-status-item">
+              <span class="ssi-label">VOICE OUTPUT</span>
+              <span class="ssi-val" id="stsVoiceOut">OFF</span>
+            </div>
+            <div class="sys-status-item">
+              <span class="ssi-label">LIVE NEWS</span>
+              <span class="ssi-val" id="stsNews">STANDBY</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BOOT SCREEN ===== -->
+  <div id="bootScreen">
+    <div class="boot-content">
+      <div class="boot-logo">
+        <div class="arc-reactor">
+          <div class="arc-ring arc-ring-1"></div>
+          <div class="arc-ring arc-ring-2"></div>
+          <div class="arc-ring arc-ring-3"></div>
+          <div class="arc-core">J</div>
+        </div>
+      </div>
+      <div class="boot-title">J.A.R.V.I.S</div>
+      <div class="boot-subtitle">Just A Rather Very Intelligent System · Powered by Gemini AI</div>
+      <div class="boot-log" id="bootLog"></div>
+      <div class="boot-bar"><div class="boot-progress" id="bootProgress"></div></div>
+    </div>
+  </div>
+
+  <!-- ===== MAIN APP ===== -->
+  <div id="mainApp" class="hidden">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="arc-mini">
+          <div class="arc-mini-ring"></div>
+          <span>J</span>
+        </div>
+        <div class="brand">
+          <span class="brand-name">J.A.R.V.I.S</span>
+          <span class="brand-sub">v2026.06 · STARK INDUSTRIES · GEMINI CORE</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="hud-stats">
+          <div class="hud-stat">
+            <span class="stat-label">TIME</span>
+            <span class="stat-value" id="currentTime">--:--:--</span>
+          </div>
+          <div class="hud-stat-divider"></div>
+          <div class="hud-stat">
+            <span class="stat-label">DATE</span>
+            <span class="stat-value" id="currentDate">--/--/----</span>
+          </div>
+          <div class="hud-stat-divider"></div>
+          <div class="hud-stat">
+            <span class="stat-label">AI CORE</span>
+            <span class="stat-value" id="aiCoreStat" style="color:var(--text-dim)">OFFLINE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="status-pills">
+          <div class="status-pill active">
+            <span class="pill-dot"></span> ONLINE
+          </div>
+          <div class="status-pill" id="aiPill">
+            <span class="pill-dot" style="background:#555"></span> AI
+          </div>
+        </div>
+        <button class="icon-btn" id="voiceGlobalBtn" onclick="toggleVoice()" title="Voice Command">🎤</button>
+        <button class="icon-btn" id="settingsBtn" onclick="openSettings()" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <main class="app-layout">
+
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar sidebar-left">
+        <div class="panel">
+          <div class="panel-header"><span class="panel-icon">◈</span> SYSTEM STATUS</div>
+          <div class="panel-body">
+            <div class="sys-stat">
+              <span class="sys-label">GEMINI AI</span>
+              <div class="sys-bar"><div class="sys-fill" id="sbar-ai" style="width:0%"></div></div>
+              <span class="sys-val" id="sval-ai" style="color:#555">OFF</span>
+            </div>
+            <div class="sys-stat">
+              <span class="sys-label">NEURAL NET</span>
+              <div class="sys-bar"><div class="sys-fill" style="width:87%"></div></div>
+              <span class="sys-val">87%</span>
+            </div>
+            <div class="sys-stat">
+              <span class="sys-label">VOICE I/O</span>
+              <div class="sys-bar"><div class="sys-fill" id="sbar-voice" style="width:0%"></div></div>
+              <span class="sys-val" id="sval-voice" style="color:#555">OFF</span>
+            </div>
+            <div class="sys-stat">
+              <span class="sys-label">LIVE NEWS</span>
+              <div class="sys-bar"><div class="sys-fill" style="width:100%"></div></div>
+              <span class="sys-val">RSS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="panel-icon">◈</span> MODULES</div>
+          <div class="panel-body">
+            <button class="module-btn active" data-module="chat" id="btn-chat">
+              <span class="mod-icon">💬</span><span>AI CHAT</span><span class="mod-arrow">▶</span>
+            </button>
+            <button class="module-btn" data-module="weather" id="btn-weather">
+              <span class="mod-icon">🌦️</span><span>WEATHER</span><span class="mod-arrow">▶</span>
+            </button>
+            <button class="module-btn" data-module="fifa" id="btn-fifa">
+              <span class="mod-icon">⚽</span><span>FIFA 2026</span><span class="mod-arrow">▶</span>
+            </button>
+            <button class="module-btn" data-module="news" id="btn-news">
+              <span class="mod-icon">📰</span><span>NEWS FEED</span><span class="mod-arrow">▶</span>
+            </button>
+            <button class="module-btn" data-module="stocks" id="btn-stocks">
+              <span class="mod-icon">📈</span><span>MARKETS</span><span class="mod-arrow">▶</span>
+            </button>
+            <button class="module-btn" data-module="dev" id="btn-dev">
+              <span class="mod-icon">💻</span><span>DEV LAB</span><span class="mod-arrow">▶</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel radar-panel">
+          <div class="panel-header"><span class="panel-icon">◈</span> GLOBAL RADAR</div>
+          <div class="panel-body radar-body">
+            <div class="radar">
+              <div class="radar-sweep"></div>
+              <div class="radar-ring r1"></div>
+              <div class="radar-ring r2"></div>
+              <div class="radar-ring r3"></div>
+              <div class="radar-crosshair-h"></div>
+              <div class="radar-crosshair-v"></div>
+              <div class="radar-blip" style="top:30%;left:55%"></div>
+              <div class="radar-blip" style="top:60%;left:35%"></div>
+              <div class="radar-blip" style="top:45%;left:70%"></div>
+              <div class="radar-blip" style="top:20%;left:40%"></div>
+            </div>
+            <div class="radar-info">
+              <span>📍 India, IST</span>
+              <span id="radarFeeds">4 FEEDS</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER CONTENT -->
+      <section class="main-content">
+
+        <!-- CHAT MODULE -->
+        <div class="module-panel active" id="module-chat">
+          <div class="chat-header">
+            <div class="chat-title">
+              <div class="online-dot"></div>
+              <span>JARVIS INTELLIGENCE CORE</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center">
+              <span class="chat-sub" id="aiModelBadge">Local Mode · Configure API key for Gemini AI</span>
+              <button class="setup-ai-btn" onclick="openSettings()" id="setupAiBtn">⚙ SETUP AI</button>
+            </div>
+          </div>
+          <div class="chat-messages" id="chatMessages">
+            <div class="msg jarvis">
+              <div class="msg-avatar">J</div>
+              <div class="msg-bubble">
+                <div class="msg-name">JARVIS</div>
+                <div class="msg-text">Good to see you, Boss. All systems are initializing.<br><br>🔑 To unlock my full Gemini AI brain, click <strong>⚙ SETUP AI</strong> above and enter your free API key.<br>🎤 Voice control is ready — click the microphone button or use the global 🎤 in the top bar.<br><br>What's your first directive?</div>
+                <div class="msg-time" id="initMsgTime"></div>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <div class="suggestion-chips" id="suggestionChips">
+              <button class="chip" onclick="sendSuggestion('What\'s the weather in Mumbai today?')">🌦️ Mumbai Weather</button>
+              <button class="chip" onclick="sendSuggestion('Show FIFA 2026 live scores and standings')">⚽ FIFA Scores</button>
+              <button class="chip" onclick="sendSuggestion('Give me the latest technology news')">📰 Tech News</button>
+              <button class="chip" onclick="sendSuggestion('What is the NIFTY 50 price right now?')">📈 NIFTY 50</button>
+              <button class="chip" onclick="sendSuggestion('Build me a portfolio website in HTML CSS JS')">💻 Build Portfolio</button>
+              <button class="chip" onclick="sendSuggestion('Who are you, JARVIS?')">🤖 About JARVIS</button>
+            </div>
+            <div class="input-row">
+              <div class="input-wrapper">
+                <span class="input-prefix">&gt;_</span>
+                <textarea id="chatInput" placeholder="Issue a command, Boss..." rows="1"></textarea>
+              </div>
+              <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Voice Command">🎤</button>
+              <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                <span class="send-icon">⚡</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- WEATHER MODULE -->
+        <div class="module-panel" id="module-weather">
+          <div class="mod-panel-header">
+            <span>🌦️ WEATHER INTELLIGENCE</span>
+            <button class="refresh-btn" onclick="loadWeather()">↻ REFRESH</button>
+          </div>
+          <div class="weather-search">
+            <input type="text" id="weatherCity" placeholder="Enter city name..." class="hud-input" onkeydown="if(event.key==='Enter')searchWeather()" />
+            <button class="hud-btn" onclick="searchWeather()">SCAN</button>
+          </div>
+          <div id="weatherContent" class="weather-content">
+            <div class="loading-pulse">Initializing weather scanners...</div>
+          </div>
+        </div>
+
+        <!-- FIFA MODULE -->
+        <div class="module-panel" id="module-fifa">
+          <div class="mod-panel-header">
+            <span>⚽ FIFA WORLD CUP 2026 — LIVE</span>
+            <button class="refresh-btn" onclick="loadFIFA()">↻ LIVE FEED</button>
+          </div>
+          <div id="fifaContent" class="fifa-content">
+            <div class="loading-pulse">Connecting to FIFA data feed...</div>
+          </div>
+        </div>
+
+        <!-- NEWS MODULE -->
+        <div class="module-panel" id="module-news">
+          <div class="mod-panel-header">
+            <span>📰 INTELLIGENCE BRIEFING</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="news-source-badge" id="newsSourceBadge">LOCAL</span>
+              <button class="refresh-btn" onclick="loadNews(true)">↻ FETCH LIVE</button>
+            </div>
+          </div>
+          <div class="news-cats">
+            <button class="news-cat-btn active" onclick="filterNews('all',this)">ALL</button>
+            <button class="news-cat-btn" onclick="filterNews('tech',this)">TECH</button>
+            <button class="news-cat-btn" onclick="filterNews('sports',this)">SPORTS</button>
+            <button class="news-cat-btn" onclick="filterNews('india',this)">INDIA</button>
+            <button class="news-cat-btn" onclick="filterNews('world',this)">WORLD</button>
+            <button class="news-cat-btn" onclick="filterNews('markets',this)">MARKETS</button>
+          </div>
+          <div id="newsContent" class="news-content">
+            <div class="loading-pulse">Scanning global news feeds...</div>
+          </div>
+        </div>
+
+        <!-- STOCKS MODULE -->
+        <div class="module-panel" id="module-stocks">
+          <div class="mod-panel-header">
+            <span>📈 MARKET INTELLIGENCE</span>
+            <button class="refresh-btn" onclick="loadStocks()">↻ LIVE</button>
+          </div>
+          <div class="stocks-search">
+            <input type="text" id="stockSymbol" placeholder="Symbol or company name..." class="hud-input" onkeydown="if(event.key==='Enter')searchStock()" />
+            <button class="hud-btn" onclick="searchStock()">QUERY</button>
+          </div>
+          <div id="stocksContent" class="stocks-content">
+            <div class="loading-pulse">Connecting to market feeds...</div>
+          </div>
+        </div>
+
+        <!-- DEV LAB -->
+        <div class="module-panel" id="module-dev">
+          <div class="mod-panel-header">
+            <span>💻 STARK DEVELOPMENT LAB</span>
+            <span class="badge-green">AI POWERED</span>
+          </div>
+          <div class="dev-grid">
+            <div class="dev-card" onclick="devAction('code')">
+              <div class="dev-card-icon">🔧</div>
+              <div class="dev-card-title">CODE GENERATOR</div>
+              <div class="dev-card-sub">Any language, any framework</div>
+            </div>
+            <div class="dev-card" onclick="devAction('debug')">
+              <div class="dev-card-icon">🐛</div>
+              <div class="dev-card-title">DEBUG SUITE</div>
+              <div class="dev-card-sub">Analyze and fix bugs</div>
+            </div>
+            <div class="dev-card" onclick="devAction('review')">
+              <div class="dev-card-icon">👁️</div>
+              <div class="dev-card-title">CODE REVIEW</div>
+              <div class="dev-card-sub">Quality & security review</div>
+            </div>
+            <div class="dev-card" onclick="devAction('architect')">
+              <div class="dev-card-icon">🏗️</div>
+              <div class="dev-card-title">ARCHITECT</div>
+              <div class="dev-card-sub">Design system architecture</div>
+            </div>
+            <div class="dev-card" onclick="devAction('test')">
+              <div class="dev-card-icon">✅</div>
+              <div class="dev-card-title">TEST SUITE</div>
+              <div class="dev-card-sub">Unit & integration tests</div>
+            </div>
+            <div class="dev-card" onclick="devAction('deploy')">
+              <div class="dev-card-icon">🚀</div>
+              <div class="dev-card-title">DEPLOY</div>
+              <div class="dev-card-sub">CI/CD & deployment plans</div>
+            </div>
+          </div>
+          <div class="dev-terminal">
+            <div class="terminal-header">
+              <span class="t-dot red"></span>
+              <span class="t-dot yellow"></span>
+              <span class="t-dot green"></span>
+              <span class="t-title">JARVIS AI TERMINAL — GEMINI POWERED</span>
+            </div>
+            <div class="terminal-body" id="terminalBody">
+              <div class="t-line"><span class="t-prompt">jarvis@stark:~$</span> <span class="t-cmd">ai --core gemini-2.0-flash --status</span></div>
+              <div class="t-line t-out">✓ Development modules loaded</div>
+              <div class="t-line t-out">✓ AI code generation: READY</div>
+              <div class="t-line t-out">✓ Multi-language support: ACTIVE (50+ languages)</div>
+              <div class="t-line t-out">✓ Voice command pipeline: ONLINE</div>
+              <div class="t-line"><span class="t-prompt">jarvis@stark:~$</span> <span class="t-cursor">█</span></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT SIDEBAR -->
+      <aside class="sidebar sidebar-right">
+        <div class="panel">
+          <div class="panel-header"><span class="panel-icon">◈</span> WEATHER BRIEF</div>
+          <div class="panel-body" id="weatherQuick">
+            <div class="loading-pulse">Loading...</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="panel-icon">◈</span> FIFA LIVE</div>
+          <div class="panel-body" id="fifaQuick">
+            <div class="loading-pulse">Loading...</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="panel-icon">◈</span> MARKET PULSE</div>
+          <div class="panel-body" id="marketQuick">
+            <div class="loading-pulse">Loading...</div>
+          </div>
+        </div>
+
+        <div class="panel quote-panel">
+          <div class="panel-header"><span class="panel-icon">◈</span> STARK PROTOCOL</div>
+          <div class="panel-body">
+            <div class="quote-text" id="jarvisQuote">"Sometimes you gotta run before you can walk." — T. Stark</div>
+            <button class="quote-btn" onclick="newQuote()">NEW QUOTE</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- STATUS BAR -->
+    <footer class="statusbar">
+      <div class="sb-left">
+        <span class="sb-item">⚡ STATUS: <span class="sb-status" id="jarvisStatus">READY</span></span>
+      </div>
+      <div class="sb-center">
+        <div class="ticker-wrap">
+          <div class="ticker" id="tickerText">
+            🤖 Gemini AI Core Active &nbsp;|&nbsp; 🎤 Voice Control Ready &nbsp;|&nbsp; 🌐 Live RSS News Feeds &nbsp;|&nbsp; ⚽ FIFA 2026 LIVE &nbsp;|&nbsp; 📈 Markets Monitoring &nbsp;|&nbsp; 🌦️ Weather Online &nbsp;|&nbsp; 🔒 All systems secure
+          </div>
+        </div>
+      </div>
+      <div class="sb-right">
+        <span class="sb-item">Boss Mode: <span style="color:#00ff88">ENGAGED</span></span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="jarvis.js"></script>
+</body>
+</html>
